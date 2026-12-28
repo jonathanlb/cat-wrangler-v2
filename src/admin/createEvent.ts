@@ -14,6 +14,7 @@
 import Debug from 'debug';
 import { EventCreator } from './eventCreator';
 import * as dotenv from 'dotenv';
+import { getRsvpDbFilename } from '../rsvpDbFilename';
 
 const debug = Debug('rsvp:createEvent');
 if (process.argv.length < 3) {
@@ -24,10 +25,7 @@ debug('reading env');
 dotenv.config();
 
 const eventConfigFile = process.argv[2];
-const dbFilename = process.argv.length > 3 ?
-  process.argv[3] :
-  process.env['RSVPS_SQLITE'] || 'data/rsvps.sqlite';
-
+const dbFilename = getRsvpDbFilename(process.argv[3]);
 
 const tkConfig = {
   dbFilename,
