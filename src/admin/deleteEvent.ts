@@ -5,7 +5,7 @@ import Debug from 'debug';
 import * as dotenv from 'dotenv';
 import sqlite3 from 'sqlite3';
 import { Database, open } from 'sqlite';
-
+import { getRsvpDbFilename } from '../rsvpDbFilename';
 
 const debug = Debug('rsvp:deleteEvent');
 if (process.argv.length < 3) {
@@ -16,9 +16,7 @@ debug('reading env');
 dotenv.config();
 
 const eventId = parseInt(process.argv[2]);
-const dbFilename = process.argv.length > 3 ?
-  process.argv[3] :
-  process.env['RSVPS_SQLITE'] || 'data/rsvps.sqlite';
+const dbFilename = getRsvpDbFilename(process.argv[3]);
 
 let db = null as Database|null;
 

@@ -16,6 +16,7 @@ import { Request as ExReq, Response as ExRes } from 'express';
 import { Server } from './server';
 import { TimeKeeper } from './timekeeper';
 import { DescriptionArchive } from './descriptionarchive';
+import { getRsvpDbFilename } from './rsvpDbFilename';
 
 const debug = Debug('rsvp:index');
 const errors = Debug('rsvp:index:error');
@@ -37,7 +38,7 @@ app.use(express.json());
 
 const router = express.Router();
 const timekeeper = new TimeKeeper({
-  dbFilename: getEnv('RSVPS_SQLITE', true) || 'data/rsvps.sqlite',
+  dbFilename: getRsvpDbFilename(),
   email: getEnv('ICAL_EMAIL') || '',
   icalOrgName: getEnv('ICAL_NAME') || '',
   siteURL: getEnv('ICAL_SITE_URL') || '',
