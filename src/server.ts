@@ -3,7 +3,7 @@ import * as express from 'express';
 import { Database } from 'sqlite';
 
 import { RideShares } from './rideshares';
-import { TimeKeeper, validateYyyyMmDdOptDash } from './timekeeper';
+import { TimeKeeper, NotFoundError, validateYyyyMmDdOptDash } from './timekeeper';
 import { DescriptionArchive } from './descriptionarchive';
 
 const debug = Debug('rsvp:server');
@@ -129,20 +129,21 @@ export class Server {
     this.router.get(
       '/event/ical/:dateTimeId',
       async (req: express.Request, res: express.Response) => {
-        this.openDb(async (db: Database) => {
+        const dtId = parseInt(req.params.dateTimeId, 10);
+        if (!Number.isInteger(dtId) || dtId <= 0 || String(dtId) !== req.params.dateTimeId) {
+          res.status(400).send('invalid dateTimeId');
+          return;
+        }
+        await this.openDb(async (db: Database) => {
           try {
-            const dtId = parseInt(req.params.dateTimeId, 10);
             const cal = await this.timekeeper.getICal(db, dtId);
+            res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+            res.setHeader('Content-Disposition', 'attachment; filename="event.ics"');
             res.status(200).send(cal.toString());
           } catch (err) {
             errors('event ical', err);
-            res.writeHead(
-              200,
-              {
-                'Content-type': 'text/calendar',
-                'Content-Disposition': 'attachment; filename="event.ics"'
-              });
-            res.status(500).send('ical error: ' + (err as Error).message);
+            const status = err instanceof NotFoundError ? 404 : 500;
+            res.status(status).send('ical error: ' + (err as Error).message);
           }
         });
       });

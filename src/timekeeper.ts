@@ -9,6 +9,8 @@ import { Edit } from './descriptionarchive';
 const debug = Debug('rsvp:timekeeper');
 const error = Debug('rsvp:timekeeper:error');
 
+export class NotFoundError extends Error {}
+
 export interface DateTime {
   attend?: number,
   duration: string,
@@ -403,18 +405,30 @@ export class TimeKeeper {
     let query = 'SELECT event AS eventId, yyyymmdd, hhmm, duration FROM dateTimes WHERE rowid=?';
     debug('ical', query, dtId);
     let result = await db.get(query, dtId);
+    if (!result) {
+      throw new NotFoundError(`dateTime ${dtId} not found`);
+    }
     const { eventId, yyyymmdd, hhmm, duration } = result;
     const start = new Date(`${yyyymmdd} ${hhmm}`); // set tz later
     const end = dayjs(start).add(duration2m(duration), 'm');
 
-    query = 'SELECT name, description, venue AS venueId FROM events WHERE rowid=?'
+    query = 'SELECT name, description, venue AS venueId FROM events WHERE rowid=?';
     debug('ical', query, eventId);
     result = await db.get(query, eventId);
+    if (!result) {
+      throw new NotFoundError(`event ${eventId} not found`);
+    }
     const { name, description, venueId } = result;
 
     const [venue] = await this.getVenues(db, {id: venueId});
+    if (!venue) {
+      throw new NotFoundError(`venue ${venueId} not found`);
+    }
 
     const cal = ical();
+    if (this.config.timezone) {
+      cal.timezone(this.config.timezone);
+    }
     const event = cal.createEvent({
       start: start,
       end: end.toDate(),
